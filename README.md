@@ -33,14 +33,13 @@
 
 ## 构建产物
 
-已构建的镜像可从 [Releases](../../releases) 下载（不放入 git，`system.img` 超过 GitHub 单文件 100MB 限制）：
+本仓库仅归档源码与补丁，不包含构建出的镜像；需要时按上面的步骤自行编译：
 
-| 文件 | 大小 | 说明 |
-|---|---|---|
-| `system.img` | 571MB | CM13 6.0.1 系统 |
-| `boot.img` | 16MB | 引导镜像 |
-| `recovery.img` | 18MB | 恢复镜像 |
+```bash
+make -j16 systemimage bootimage recoveryimage
+```
 
+产物在 `out/target/product/H59MB/`（`system.img` / `boot.img` / `recovery.img`）。
 `ro.build.flavor=cm_H59MB-userdebug`，`ro.build.version.release=6.0.1`。
 
 ## 已知说明
