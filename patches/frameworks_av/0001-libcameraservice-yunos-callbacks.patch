@@ -1,0 +1,38 @@
+diff --git a/services/camera/libcameraservice/device1/CameraHardwareInterface.h b/services/camera/libcameraservice/device1/CameraHardwareInterface.h
+index 35947a9..df82f83 100644
+--- a/services/camera/libcameraservice/device1/CameraHardwareInterface.h
++++ b/services/camera/libcameraservice/device1/CameraHardwareInterface.h
+@@ -154,6 +154,11 @@ public:
+                                    __get_memory,
+                                    this);
+         }
++        // Changhong/YunOS HAL extension: clear the vendor preview callbacks so
++        // the HAL never dispatches frames to an uninitialized callback slot.
++        if (mDevice->ops->set_yunos_CallBacks) {
++            mDevice->ops->set_yunos_CallBacks(mDevice, NULL, NULL);
++        }
+     }
+ 
+     /**
+@@ -394,9 +399,18 @@ public:
+     status_t setParameters(const CameraParameters &params)
+     {
+         ALOGV("%s(%s)", __FUNCTION__, mName.string());
+-        if (mDevice->ops->set_parameters)
+-            return mDevice->ops->set_parameters(mDevice,
+-                                               params.flatten().string());
++        if (mDevice->ops->set_parameters) {
++            String8 flattened = params.flatten();
++            const char *sstr = flattened.string();
++            ALOGE("C02DBG HWI setParameters cam=%s str=%p size=%u ra=%p",
++                  mName.string(), sstr, (unsigned)flattened.size(),
++                  __builtin_return_address(0));
++            if (sstr == NULL) {
++                ALOGE("C02DBG   flattened string is NULL -> passing empty");
++                sstr = "";
++            }
++            return mDevice->ops->set_parameters(mDevice, sstr);
++        }
+         return INVALID_OPERATION;
+     }
+ 

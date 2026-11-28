@@ -1,0 +1,2 @@
+add_lunch_combo cm_H59MB-userdebug
+add_lunch_combo cm_H59MB-eng

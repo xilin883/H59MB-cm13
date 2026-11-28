@@ -1,0 +1,105 @@
+diff --git a/Android.mk b/Android.mk
+index cb19b4c..b141003 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -21,6 +21,7 @@ LOCAL_AAPT_FLAGS := \
+         --version-name "$(version_name_package)" \
+         --version-code $(version_code_package) \
+ 
++LOCAL_DEX_PREOPT := false
+ LOCAL_PACKAGE_NAME := Snap
+ LOCAL_PRIVILEGED_MODULE := true
+ 
+diff --git a/src/com/android/camera/Exif.java b/src/com/android/camera/Exif.java
+index 91aca45..94c020e 100644
+--- a/src/com/android/camera/Exif.java
++++ b/src/com/android/camera/Exif.java
+@@ -19,6 +19,8 @@ package com.android.camera;
+ import android.util.Log;
+ 
+ import com.android.camera.exif.ExifInterface;
++import com.android.camera.exif.ExifTag;
++import com.android.camera.exif.Rational;
+ 
+ import java.io.IOException;
+ 
+@@ -35,6 +37,37 @@ public class Exif {
+         return exif;
+     }
+ 
++
++    /**
++     * 给照片补上"镜头品牌/型号/规格/光圈/软件"等高级 EXIF 字段。
++     * HAL 不会提供镜头名字符串，所以按 iOS 的惯例由 App 自己拼一个。
++     */
++    public static void addDeviceTags(ExifInterface exif) {
++        if (exif == null) return;
++        try {
++            ExifTag t;
++            t = exif.buildTag(ExifInterface.TAG_LENS_MAKE, "Changhong");
++            if (t != null) exif.setTag(t);
++
++            t = exif.buildTag(ExifInterface.TAG_LENS_MODEL,
++                    "Changhong C02 back camera 2.93mm f/2.8");
++            if (t != null) exif.setTag(t);
++
++            t = exif.buildTag(ExifInterface.TAG_LENS_SPECIFICATION, new Rational[] {
++                    new Rational(293, 100), new Rational(293, 100),
++                    new Rational(28, 10), new Rational(28, 10) });
++            if (t != null) exif.setTag(t);
++
++            t = exif.buildTag(ExifInterface.TAG_F_NUMBER, new Rational(28, 10));
++            if (t != null) exif.setTag(t);
++
++            t = exif.buildTag(ExifInterface.TAG_SOFTWARE, "CM13 H59MB");
++            if (t != null) exif.setTag(t);
++        } catch (RuntimeException e) {
++            Log.w(TAG, "Failed to add device EXIF tags", e);
++        }
++    }
++
+     // Returns the degrees in clockwise. Values are 0, 90, 180, or 270.
+     public static int getOrientation(ExifInterface exif) {
+         Integer val = exif.getTagIntValue(ExifInterface.TAG_ORIENTATION);
+diff --git a/src/com/android/camera/PhotoModule.java b/src/com/android/camera/PhotoModule.java
+index 50071be..7efc2e1 100644
+--- a/src/com/android/camera/PhotoModule.java
++++ b/src/com/android/camera/PhotoModule.java
+@@ -1272,6 +1272,7 @@ public class PhotoModule
+             }
+ 
+             ExifInterface exif = Exif.getExif(jpegData);
++            Exif.addDeviceTags(exif);
+             boolean overrideMakerAndModelTag = false;
+             if (mApplicationContext != null) {
+                 overrideMakerAndModelTag =
+diff --git a/src/com/android/camera/exif/ExifInterface.java b/src/com/android/camera/exif/ExifInterface.java
+index 2fec1bf..4c3ddbc 100644
+--- a/src/com/android/camera/exif/ExifInterface.java
++++ b/src/com/android/camera/exif/ExifInterface.java
+@@ -252,6 +252,12 @@ public class ExifInterface {
+         defineTag(IfdId.TYPE_IFD_EXIF, (short) 0xA40C);
+     public static final int TAG_IMAGE_UNIQUE_ID =
+         defineTag(IfdId.TYPE_IFD_EXIF, (short) 0xA420);
++    public static final int TAG_LENS_SPECIFICATION =
++        defineTag(IfdId.TYPE_IFD_EXIF, (short) 0xA432);
++    public static final int TAG_LENS_MAKE =
++        defineTag(IfdId.TYPE_IFD_EXIF, (short) 0xA433);
++    public static final int TAG_LENS_MODEL =
++        defineTag(IfdId.TYPE_IFD_EXIF, (short) 0xA434);
+     // IFD GPS tags
+     public static final int TAG_GPS_VERSION_ID =
+         defineTag(IfdId.TYPE_IFD_GPS, (short) 0);
+@@ -2206,6 +2212,12 @@ public class ExifInterface {
+                 exifFlags | ExifTag.TYPE_ASCII << 16 | ExifTag.SIZE_UNDEFINED);
+         mTagInfo.put(ExifInterface.TAG_IMAGE_UNIQUE_ID,
+                 exifFlags | ExifTag.TYPE_ASCII << 16 | 33);
++        mTagInfo.put(ExifInterface.TAG_LENS_SPECIFICATION,
++                exifFlags | ExifTag.TYPE_UNSIGNED_RATIONAL << 16 | 4);
++        mTagInfo.put(ExifInterface.TAG_LENS_MAKE,
++                exifFlags | ExifTag.TYPE_ASCII << 16 | ExifTag.SIZE_UNDEFINED);
++        mTagInfo.put(ExifInterface.TAG_LENS_MODEL,
++                exifFlags | ExifTag.TYPE_ASCII << 16 | ExifTag.SIZE_UNDEFINED);
+         mTagInfo.put(ExifInterface.TAG_EXPOSURE_TIME,
+                 exifFlags | ExifTag.TYPE_UNSIGNED_RATIONAL << 16 | 1);
+         mTagInfo.put(ExifInterface.TAG_F_NUMBER,
