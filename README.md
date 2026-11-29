@@ -104,5 +104,6 @@ make -j16 systemimage bootimage recoveryimage
 
 * [CyanogenMod](https://github.com/CyanogenMod) team
 * 长虹 / 高通原厂固件与 blobs
+* YunOS 原厂系统（相机 HAL 与 blobs 来源）
 * [AOSP / CAF msm-3.10](https://source.android.com/)
 * 以及所有参与测试的朋友
